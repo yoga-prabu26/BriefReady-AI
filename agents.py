@@ -1,5 +1,6 @@
 """Two separate Gemini stages; deterministic gate runs after both."""
 import json
+import logging
 import os
 from dotenv import load_dotenv
 from pydantic import ValidationError
@@ -54,6 +55,10 @@ def _payload(messages, previous=None, candidate=None):
         data["candidate"] = candidate.model_dump()
     return json.dumps(data, ensure_ascii=False)
 
+class StructuredResponseError(ValueError):
+    """Provider output could not be validated against the expected schema."""
+
+
 def _call(client, instruction, payload):
     from google.genai import types
     for attempt in range(2):
@@ -65,7 +70,7 @@ def _call(client, instruction, payload):
             return AnalysisDraft.model_validate_json(response.text or "")
         except (ValidationError, ValueError):
             if attempt:
-                raise ValueError("Gemini returned invalid structured data twice.")
+                raise StructuredResponseError("Gemini returned invalid structured data twice.") from None
     raise RuntimeError("Unexpected analysis failure.")
 
 def analyze_messages(messages: list[Message], previous: AnalysisResult | None = None,
@@ -90,11 +95,18 @@ def analyze_messages(messages: list[Message], previous: AnalysisResult | None = 
         client = genai.Client(api_key=key)
     notify = on_stage or (lambda _: None)
     notify("1/3 · Extracting requirements and ambiguity")
-    draft = _call(client, STAGE_1, _payload(messages, previous))
-    notify("2/3 · Reviewing gaps, conflicts and questions")
-    audited = _call(client, STAGE_2, _payload(messages, previous, draft))
-    notify("3/3 · Checking quotations against source")
-    return validate_draft(augment_review(audited, messages, previous), messages, previous)
+    stage = "extract"
+    try:
+        draft = _call(client, STAGE_1, _payload(messages, previous))
+        stage = "review"
+        notify("2/3 · Reviewing gaps, conflicts and questions")
+        audited = _call(client, STAGE_2, _payload(messages, previous, draft))
+        stage = "proof"
+        notify("3/3 · Checking quotations against source")
+        return validate_draft(augment_review(audited, messages, previous), messages, previous)
+    except Exception:
+        logging.getLogger("uvicorn.error").warning("Live analysis failed at stage=%s", stage)
+        raise
 
 def analyze_request(source: str) -> AnalysisResult:
     return analyze_messages([Message(id="M1", text=source)])

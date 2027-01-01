@@ -109,3 +109,31 @@ def test_hosted_live_requires_code_and_preserves_demo(client, monkeypatch):
         assert client.post("/api/pdf", json={"brief":"Demo"}).status_code == 200
     finally:
         server.live_requests.clear()
+
+
+def test_live_provider_error_is_safe_and_actionable(client, monkeypatch, caplog):
+    class ProviderFailure(Exception):
+        code = 503
+    def fail(*args, **kwargs):
+        raise ProviderFailure('PRIVATE_PROVIDER_PAYLOAD')
+    monkeypatch.setattr(server, 'analyze_messages', fail)
+    response = client.post('/api/analyze', json={'source': 'PRIVATE_CLIENT_MESSAGE'})
+    assert response.status_code == 502
+    assert 'temporarily unavailable' in response.json()['detail']
+    assert 'provider_code=503' in caplog.text
+    assert 'PRIVATE_PROVIDER_PAYLOAD' not in caplog.text + response.text
+    assert 'PRIVATE_CLIENT_MESSAGE' not in caplog.text + response.text
+
+
+def test_reply_failure_preserves_previous_state(client, monkeypatch):
+    data = client.post('/api/analyze', json={'source': 'display 8 products'}).json()
+    token = data['session']
+    def fail(*args, **kwargs):
+        raise server.StructuredResponseError('PRIVATE_RESPONSE')
+    monkeypatch.setattr(server, 'analyze_messages', fail)
+    response = client.post('/api/reply', json={'session': token, 'reply': 'Deliver by 20 January.'})
+    assert response.status_code == 502
+    assert 'invalid response' in response.json()['detail']
+    assert 'PRIVATE_RESPONSE' not in response.text
+    assert len(server.sessions[token]['messages']) == 1
+    assert server.sessions[token]['busy'] is False

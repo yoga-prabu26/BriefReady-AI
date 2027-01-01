@@ -1,6 +1,7 @@
 """Single-origin React + FastAPI service. Session data is memory-only."""
 from pathlib import Path
 import os
+import logging
 from secrets import token_urlsafe, compare_digest
 from collections import deque
 from threading import RLock, BoundedSemaphore
@@ -9,7 +10,7 @@ from fastapi import FastAPI, HTTPException, Header
 from fastapi.responses import FileResponse, Response
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
-from agents import analyze_messages, MODEL
+from agents import analyze_messages, MODEL, StructuredResponseError
 from schemas import Message
 from proof_checker import readiness
 from demos import SCENARIOS, example, demo_update
@@ -97,6 +98,14 @@ def run_live(messages,previous=None):
         raise
     except Exception as e:
         code=getattr(e,"code",None)
+        # Never log exception messages, provider payloads, credentials or client text.
+        safe_code = int(code) if isinstance(code, (int, str)) and str(code).isascii() and str(code).isdigit() and len(str(code)) == 3 else "unknown"
+        kind = type(e).__name__
+        logging.getLogger("uvicorn.error").warning("Live request failed: operation=%s error_type=%s provider_code=%s", "reply" if previous is not None else "analyze", kind, safe_code)
+        if isinstance(e, StructuredResponseError):
+            raise HTTPException(502,"Gemini returned an incomplete or invalid response. Your previous results are unchanged. Try later or use the guided demo.") from None
+        if safe_code in (500, 502, 503, 504):
+            raise HTTPException(502,"Gemini is temporarily unavailable. Your previous results are unchanged. Try later or use the guided demo.") from None
         if code in (429,"429"):
             raise HTTPException(429,"Gemini quota or rate limit reached. Try again later.") from None
         if code in (401,403,404,"401","403","404"):
