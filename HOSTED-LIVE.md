@@ -1,11 +1,18 @@
-# BriefReady V3.2.1 — protected hosted live demo
+# BriefReady AI — Hosted operation
 
-The Docker image contains the DejaVu font fix. It also enables BRIEFREADY_HOSTED=1, which requires both a server-side GEMINI_API_KEY and a random BRIEFREADY_ACCESS_CODE of at least 20 characters before live analysis becomes available. Do not enter real keys or access codes in GitHub, chat, screenshots, .env.example or source code.
+Live application: https://briefready-ai-7u23.onrender.com/
 
-After extracting this overlay onto the existing V3.2 folder, run RUN_TESTS.bat. The existing local workflow is unchanged if BRIEFREADY_HOSTED and BRIEFREADY_ACCESS_CODE are unset. Build assets are included. If you have Node dependencies installed, run npm test from frontend as well.
+The Docker image enables hosted mode. The public guided demo is available without a key. Protected live analysis requires the following server-side secrets:
 
-On Render, after deploying the update, confirm the public guided demo works and the status remains Offline mode until secrets are configured. Set GEMINI_API_KEY and BRIEFREADY_ACCESS_CODE in the service's Environment settings using the secret values privately. Generate a long random ASCII code with Python's secrets.token_hex(24); share only the access code privately with authorized judges. Do not share the Gemini key. On the public site, the password input labeled Judge access code appears once both server secrets are configured. It is kept in browser memory for the current tab; reloading loses it. Wrong or missing code must not call Gemini. The demo and PDF export remain public. No separate account or login system is added.
+- `GEMINI_API_KEY`: private Gemini API credential.
+- `BRIEFREADY_ACCESS_CODE`: random ASCII access code of at least 20 characters.
 
-Hosted new analyses and live replies share a rolling process-local limit: 6 calls per minute and 30 calls per hour. Failed upstream analysis attempts count toward this allowance; a single analysis may make multiple provider requests. The window resets on process restarts or redeployments, so this is a demonstration guard, not a durable quota or billing guarantee. Existing concurrency cap also applies. Keep provider quota controls in place, monitor usage, rotate the shared access code after judging, and disable live mode by removing the key if needed. Do not use this as production-grade multi-user access control. A stronger deployment would use persistent auth, rate limiting and quota tracking.
+Configure them privately in the Render service Environment settings. Never include secret values in GitHub, screenshots or submission documents. Provide only the judge access code privately to authorized judges; never share the Gemini API key.
 
-After enabling, test one wrong code, one correct live request, and one live reply. Also verify the public guided demo works without a code in another browser tab. No real client confidential data should be used.
+The judge access code is held in browser memory. Reloading may require re-entering it. Wrong or missing codes are rejected before upstream AI work. New live analyses and client replies share a process-local allowance of 6 requests per minute and 30 per hour, with up to three concurrent live requests. An analysis can make multiple provider calls. A restart resets the allowance. These controls are not durable quota or billing guarantees; retain provider quota controls.
+
+The service uses one worker and memory-only workspaces, with a one-hour inactivity expiration. Hosting restarts and cold starts may interrupt sessions. Export before leaving or redeploying. Rotate the access code after judging and disable live access when no longer needed.
+
+For a new deployment, use the repository Dockerfile, deploy the main branch, configure secrets, and verify the public demo, wrong-code rejection, valid request, live reply and export.
+
+The application reports provider errors without exposing raw exception messages, credentials or client text in its diagnostic logging. Live input is sent to Gemini. Use nonconfidential synthetic data.

@@ -1,20 +1,38 @@
-# Validation report — V3.1
-Verified in development environment; the actual Gemini account was not used.
+# BriefReady AI — Testing and validation
 
-- Python: 27 tests passed (21 existing engine/refinement tests plus 6 API tests). Includes mock Gemini structured calls, invalid proof, conflict downgrade, revision preservation, missing key, safe errors, state reset, server guided demo, static files, API PDF bytes.
-- React: 7 tests passed (sample data, quotation matching, unresolved item retention and brief generation).
-- Vite optimized build passed.
-- Headless Chromium 1440×900: integrated FastAPI app with simulated provider: correct real-request routing, unsupported evidence rejected, original source highlighted, arbitrary reply applied, M2 quote highlighted, branded PDF downloaded, TXT downloaded, manually edited draft persisted on navigation, offline guided demo and sample clarification, zero captured JavaScript errors.
-- Mobile 390×844 browser check: evidence width and responsive navigation passed.
-- Visually inspected landing page, live evidence workspace and rendered PDF first page with the approved logo. PDF sample was one page, with source IDs and no overlap.
-- Previous V2.1 on user's Windows: user reported 24 tests passed, live analysis and clarification worked. This is separate from V3.1 testing.
+## Automated checks
 
-Outstanding: actual Gemini request with user's private key/model, Windows SETUP.bat execution, public hosting, exhaustive accessibility, non-Latin PDF fonts and long/complex input testing. The simulated provider is a test fixture only and is not used by the application in normal execution. No claims of guaranteed correctness or zero hallucinations.
+- Backend: 35 tests passed on the participant's Windows machine (2.51 seconds).
+- Frontend: 8 tests passed in the development environment.
+- Development browser smoke checks used a simulated provider to exercise routing, source highlighting, unsupported evidence, reply updates, brief editing and PDF/text export.
+- Automated tests use fixtures and mocked dependencies. They do not measure live provider uptime.
 
-## V3.2 refinement verification
-- 32 Python tests passed in development, including five new tests for explicit palette reply, vague delivery/simple scope, duplicate heuristic suppression, 15 evaluation fixture validity, and conflict cue matching.
-- 7 frontend fixture tests passed; build succeeded.
-- Re-ran integrated Chromium browser smoke test with mock provider including revision dashboard, live API flow, no-proof case, M2 reply, PDF and TXT, offline demo and mobile navigation.
-- Checked rendered PDF using the user-provided synthetic restaurant brief text: one page.
-- Prior V3.1 was verified on Windows by the participant, including 27 tests passed, live restaurant analysis, multiple real reanalyses and PDF export. V3.2 Windows and live evaluation are not yet verified. The 15-case evaluation is a prepared benchmark; do not report cue hits, performance, user feedback, or semantic accuracy before actual runs.
-- Heuristics can reduce repeated questions but cannot prove semantic interpretation. They do not mark a requirement as confirmed based solely on a keyword.
+## Hosted walkthrough
+
+Observed on the deployed Render application:
+
+- Public guided demo loads without the judge access code.
+- Wrong live access code rejected; correct code enabled live analysis.
+- Live synthetic e-commerce request produced nine findings: five confirmed, one unclear, two missing and one conflict.
+- The supplied reply resolved launch date, page scope and acceptance criteria (3 of 4 original decisions); design/performance remained open.
+- Exported PDF checked for updated date, source references, login exclusion and the rupee symbol.
+- Interim provider errors and workspace expiry were observed. After a fresh analysis and retry, reply reanalysis completed successfully.
+
+## Reproduce
+
+In the project root on Windows, run:
+
+```powershell
+.\RUN_TESTS.bat
+cd frontend
+npm ci
+npm test
+```
+
+For a live evaluation, follow [EVALUATION.md](EVALUATION.md). Live cases require a private key and consume provider quota.
+
+## Limitations
+
+No measured real-user usability study or independent semantic scoring. Exact source quotations do not guarantee correct interpretation. The synthetic evaluation found a conditional feature classification issue and some under-confirmed requirements. Free hosting can sleep; workspaces and limits are process-local. Extensive accessibility, multilingual PDF rendering and production-scale reliability remain unverified.
+
+See [evaluation report](docs/BriefReady-Evaluation-Report.pdf) for actual metrics and individual case notes.

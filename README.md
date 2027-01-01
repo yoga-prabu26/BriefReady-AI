@@ -1,59 +1,146 @@
-# BriefReady AI — Final integration (V3.1)
-Evidence-first client requirements analysis: Proof or Ask. React/Vite frontend, FastAPI bridge, Python/Pydantic analysis engine, Gemini, deterministic quotation validation, client clarification, professional PDF and offline demo. This package includes editable frontend source and its optimized build. The approved logo is included unchanged as the generated PNG and displayed in the browser, favicon and PDF.
+# BriefReady AI
 
-## Windows installation (recommended)
-Extract the ZIP to D:\BriefReady-AI-Final (not into the earlier projects). The folder should directly contain server.py, SETUP.bat, START.bat, requirements.txt and frontend.
-In VS Code, File > Open Folder, choose D:\BriefReady-AI-Final, then Terminal > New Terminal. Run:
+**Clarity before commitment.**
 
-    cd D:\BriefReady-AI-Final
-    .\SETUP.bat
-    .\START.bat
+BriefReady AI turns an unclear client request into an evidence-linked project brief. It follows a simple principle: **Proof or Ask**. A requirement must be grounded in the client's words, or an open decision must be surfaced for clarification.
 
-Open http://127.0.0.1:8000/ (not the earlier port 5173 or 8501). Keep the terminal running; Ctrl+C stops the server. SETUP creates an isolated .venv, installs dependencies, and copies the existing D:\BriefReady-AI\.env privately only if the new folder does not already have one. It never echoes the contents. Never send, commit, or screenshot the key. If your existing .env is somewhere else, copy it to the new root privately. No Node installation is needed to run the included prebuilt frontend. Internet is needed for initial Python dependency installation and live Gemini; the guided demo and PDF generation work offline after setup.
+**[Open the live application](https://briefready-ai-7u23.onrender.com/)** · **[Evaluation report (PDF)](docs/BriefReady-Evaluation-Report.pdf)** · **[Evaluation methodology](EVALUATION.md)**
 
-### Manual setup alternative
-    & "D:\BriefReady-AI\.venv\Scripts\python.exe" -m venv .venv
-    & ".\.venv\Scripts\python.exe" -m pip install -r requirements.txt
-    Copy-Item -LiteralPath "D:\BriefReady-AI\.env" -Destination ".env"
-    & ".\.venv\Scripts\python.exe" -m uvicorn server:app --host 127.0.0.1 --port 8000
+## The problem
 
-Do not overwrite an already configured .env unnecessarily. The default model is gemini-3.5-flash-lite; use GEMINI_MODEL in the server .env if your authorized Gemini account requires a different model. Configuration status simply checks that a key is set, not whether the key or model is valid.
+Freelancers and project teams often receive incomplete requirements, contradictory deadlines, subjective quality targets and ambiguous scope. Treating these as agreed facts leads to rework, scope creep and disputes.
 
-## Test the application
-1. Select Try guided demo from the landing page. No Gemini call occurs. Initial result: 6 confirmed, 2 unclear, 2 missing and 1 conflict.
-2. Select Product catalogue and inspect the highlighted source. Filter Conflict to inspect the competing dates.
-3. Open Clarifications > Load sample reply > Review reply & update. It resolves four of five original decisions; the measurable performance target stays open. Inspect the updated deadline and M2 source, then edit and download the PDF from Project brief.
-4. For live verification, open New request; paste arbitrary nonconfidential client text and click Analyze request. Alternatively load one of the sample requests and analyze it live.
-5. Read results, verify source quotations, provide a real client reply, inspect updated metrics/evidence and export the PDF. If live mode fails, the app displays an error rather than substituting sample results.
-6. Run .\RUN_TESTS.bat for server and backend tests; no real Gemini key is needed.
+BriefReady AI helps teams review the source, clarify decisions and produce a brief for human approval before committing to work.
 
-## Architecture
-- server.py: single-origin FastAPI, API endpoints /api/config, /api/analyze, /api/reply, /api/pdf, /api/reset, /api/demo, /api/health; static bundled UI. The interactive guided demo in the browser is prepared sample data independent of the AI server.
-- agents.py: two Gemini calls (extraction and independent review) with structured output and a deterministic gate.
-- proof_checker.py: exact source-ID and substring matching, downgrade unsupported confirmed claims, preserve unresolved prior decisions, check reply evidence before resolution.
-- gap_guard.py: conservative website-specific missing/unclear decision heuristics.
-- brief_builder.py: confirmed evidence-based brief, questions, checklist and ReportLab PDF.
-- frontend/src/: React presentation, API adapter, CSS, offline fixtures.
-- frontend/dist/: production frontend bundled locally, including licensed fonts.
-- tests/: deterministic Python engine and API tests, mocked Gemini responses, no external provider access.
+## Try the application
 
-## Developer workflow
-With VS Code in project root run the server on port 8000. In a second terminal:
-    cd frontend
-    npm ci
-    npm run dev
-The Vite development proxy forwards /api to the server. For final distribution:
-    npm test
-    npm run build
-Then restart the Python server. The bundled build serves at port 8000. Do not use file:// or a static-only server for live analysis.
+### Public guided demo (no credentials required)
 
-## Data and safety
-Live analysis sends client text to Gemini. The server stores live sessions in memory, with a one-hour inactivity expiration and a concurrency/capacity limit. Refreshing the page loses the browser workspace; export first. New sample analysis or a replacement live analysis resets the prior server workspace when possible; no disk database. Live results are nondeterministic. Exact quote matching confirms source wording, not its interpretation, truth or completeness. Review with the client. PDF supports commonly used Latin text; other scripts may need suitable font configuration. Manual brief edits are not automatically verified.
-Keep .env, .venv, logs and user/client data out of GitHub. The key is read only by the backend. The development/test endpoint is local and unauthenticated; do not expose a live API key to public, untrusted anonymous traffic.
+1. Open the application and select **Try guided demo**.
+2. Review the extracted requirements and click one to inspect its source quotation.
+3. Open **Clarifications** and apply the prepared client reply.
+4. Observe four of five original decisions resolved (80%); the measurable performance target remains open.
+5. Open **Project brief**, review or edit the draft, and export a PDF or text file.
 
-## Submission / deployment
-For the hackathon demo, use the tested local Windows run above and include the source repository, README, TESTING.md and a short demo video. To host privately, build the frontend, install requirements, configure GEMINI_API_KEY using the host's server-side secret environment, and run `python -m uvicorn server:app --host 0.0.0.0 --port 8000` behind an authenticated HTTPS reverse proxy or private network. Restrict ingress, quota and rate limits before any remote use. The included Dockerfile is an optional container starting point, not a verified hosted deployment. Use a single server worker because sessions are memory-only. Do not commit your secret. No deployment is performed by this package.
+The guided demo uses prepared sample data, not a live Gemini call.
 
-## V3.2 competition refinement
-This update supersedes the V3.1 UI and backend files, preserving the approved branding and integration design. Added actual initial/current confirmed coverage and original-resolution counts, clearer no-open and no-match states, more conservative heuristic handling of explicit design choices and vague ASAP/simple wording, PDF hierarchy refinement, and 15 synthetic evaluation cases. See EVALUATION.md for opt-in live evaluation with your own key.
-Significant AI assistance: ChatGPT assisted with source implementation, technical testing, branding generation, documentation and revisions; Round 1 proposal disclosed Claude assistance. The solo participant performed Windows installation, live Gemini interaction, output review and GitHub upload. Only eligible work during the official build window should be submitted; verify event dates and disclose reused material. Framework dependencies include React, Vite, FastAPI, Uvicorn, Pydantic, Google Gen AI SDK, python-dotenv, ReportLab, Lucide and Fontsource fonts; tests use pytest and the optional Playwright browser harness. The AI roles in the proposal are grouped into two structured model stages (not four independent agents). Human review remains required.
+### Protected live analysis (authorized judges)
+
+1. Open **New request** and enter a synthetic or nonconfidential client message.
+2. Enter the private judge access code provided separately by the developer.
+3. Select **Analyze request** and review evidence, conflicts and missing decisions.
+4. Submit a client reply in **Clarifications** and review the updated results.
+5. Export the brief after human review.
+
+The hosted service uses a free instance. The first request after inactivity may take longer to start. Live requests are limited; if the provider is unavailable, the guided demo remains available. Never enter confidential client material.
+
+## Main capabilities
+
+| Capability | Purpose |
+|---|---|
+| Requirements extraction | Identify scope, budget, timing, assets, exclusions and quality criteria. |
+| Evidence inspector | Highlight the exact quotation from the original message or a later reply. |
+| Conflict and gap detection | Separate confirmed, unclear, missing and conflicting requirements. |
+| Prioritized clarification | Generate questions rather than invent decisions. |
+| Reply reanalysis | Reassess evidence and retain unresolved decisions. |
+| Resolution tracking | Measure original decisions resolved using reply evidence. |
+| Project brief | Generate an editable evidence-based draft, checklist and PDF/text export. |
+
+## How it works
+
+```mermaid
+flowchart TD
+    A[Client request or reply] --> B[Gemini: Finder and Doubt Checker]
+    B --> C[Gemini: Gap Checker and Question Writer]
+    C --> D[Deterministic gap and quotation checks]
+    D --> E[Evidence review and open decisions]
+    E --> F[Client clarification]
+    F --> B
+    E --> G[Human review and brief export]
+```
+
+The four functional roles operate in two structured Gemini model stages, not four independent model agents. The Python validation layer checks source IDs and literal quotations, downgrades unsupported confirmed claims and preserves unresolved prior decisions. Exact quotation matching is not proof of semantic correctness, factual truth or completeness.
+
+## Evaluation evidence
+
+| Metric | Observed result |
+|---|---:|
+| Synthetic cases eventually completed | 15/15 (including retries) |
+| Exact quotations among confirmed items | 42/42 |
+| Heuristic cue matches | 55/57 (96.5%) |
+| Mean successful analysis runtime | 4.24 seconds |
+| Backend automated tests | 35 passed |
+| Frontend automated tests | 8 passed |
+
+The live hosted e-commerce walkthrough resolved 3/4 original open decisions (75%) after a sample client reply; design and performance remained open. The prepared guided demo is separate from this live result.
+
+These are small synthetic evaluations, not real-user outcomes or a semantic accuracy score. Provider errors occurred before retries succeeded; conditional feature classification and some missed explicit requirements remain limitations. See the [full report](docs/BriefReady-Evaluation-Report.pdf), [case-by-case results](docs/BriefReady-Evaluation-Report.md) and [testing notes](TESTING.md).
+
+## Run locally
+
+Requires Python and pip. The included production frontend build can run without Node.js. Initial installation and live AI calls require internet access; the guided demo works without a Gemini key.
+
+### Windows (PowerShell)
+
+Clone or extract the source, open its root in VS Code and run:
+
+```powershell
+.\SETUP.bat
+.\START.bat
+```
+
+Open http://127.0.0.1:8000/. Keep the terminal running. To configure live AI locally, copy `.env.example` to `.env` if one does not already exist and add your own Gemini API key privately. Never commit the `.env` file. The setup script can also reuse an existing private local configuration when present.
+
+### Manual setup (macOS/Linux)
+
+```bash
+python3 -m venv .venv
+source .venv/bin/activate
+python -m pip install -r requirements.txt
+python -m uvicorn server:app --host 127.0.0.1 --port 8000
+```
+
+### Developer checks
+
+Run backend tests on Windows with `.\RUN_TESTS.bat`, or run `python -m pytest -q` inside the configured virtual environment. For frontend development, install Node.js and run:
+
+```bash
+cd frontend
+npm ci
+npm test
+npm run build
+```
+
+The tests use fixtures and mocked dependencies; live evaluation is separately opt-in and consumes provider quota.
+
+## Project structure
+
+| Path | Responsibility |
+|---|---|
+| `server.py` | FastAPI endpoints, session state, access controls and diagnostics |
+| `agents.py` | Structured Gemini extraction and independent review stages |
+| `proof_checker.py` | Deterministic evidence checking and revision tracking |
+| `gap_guard.py` | Conservative gap and ambiguity heuristics |
+| `brief_builder.py` | Brief, clarification questions, checklist and PDF export |
+| `frontend/src/` | React user interface and API adapter |
+| `frontend/dist/` | Bundled frontend |
+| `tests/`, `frontend/tests/` | Automated tests |
+| `evaluate_live.py`, `evaluation_cases.json` | Synthetic live evaluation runner and fixtures |
+| `docs/` | Evaluation report |
+
+**Technology:** React, Vite, FastAPI, Uvicorn, Python, Pydantic, Google Gen AI SDK, ReportLab, Lucide and Docker. Hosting: Render. See [hosted operation notes](HOSTED-LIVE.md).
+
+## Privacy, reliability and limitations
+
+- Live requests send client text to Gemini. Credentials stay on the server.
+- The protected live demo uses a shared private access code, process-local rate limits and concurrency controls, not a production account system.
+- Sessions are held in memory. Reloading, expiry or hosting restart may lose the workspace. Export before leaving.
+- Live AI can return inconsistent classifications and may miss details. The evidence gate reduces unsupported confirmations, but cannot guarantee semantic correctness.
+- Provider errors and free-instance cold starts can interrupt requests. No synthetic result is substituted for a failed live analysis.
+- Human review is required before approving the brief; manual edits are not automatically evidence-verified.
+
+## Project authorship and AI assistance
+
+**Participant:** Yoga Prabu (solo).
+
+ChatGPT assisted with implementation, technical testing, branding and documentation; Claude assistance was disclosed in the initial proposal. The participant performed Windows installation, live Gemini interaction, output review, evaluation runs, GitHub upload and deployment. No fabricated user feedback or independent accuracy claims are included.

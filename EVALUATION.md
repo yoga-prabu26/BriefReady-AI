@@ -1,4 +1,6 @@
-# BriefReady V3.2: structured evaluation
+# BriefReady AI — Structured evaluation
+See [the completed evaluation report](docs/BriefReady-Evaluation-Report.pdf) and [case notes](docs/BriefReady-Evaluation-Report.md) for actual results.
+
 15 synthetic, nonconfidential client requests and expected status cues are in evaluation_cases.json. These fixtures are not survey results. A live run uses your own private Gemini key locally. Two model calls (plus possible retry) are made per case. Check your available quota first.
 
 Recommended first batch (stop the running local server first if you want to avoid concurrent quota use):
