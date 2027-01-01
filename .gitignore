@@ -8,3 +8,6 @@ __pycache__/
 frontend/node_modules/
 *.log
 .streamlit/secrets.toml
+
+# Local evaluation output; review before publishing.
+evaluation_results/

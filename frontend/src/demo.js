@@ -22,7 +22,7 @@ const CLARIFIED={
 }
 export const updatedRows=applied=>ORIGINAL.map(r=>applied&&CLARIFIED[r.id]?CLARIFIED[r.id]:r)
 export const confirmedRows=rows=>rows.filter(r=>r.status==='Confirmed')
-export const openRows=rows=>rows.filter(r=>r.status!=='Confirmed').sort((a,b)=>Number(b.priority==='High')-Number(a.priority==='High'))
+export const openRows=rows=>rows.filter(r=>r.status!=='Confirmed').sort((a,b)=>({High:0,Medium:1,Low:2}[a.priority]??3)-({High:0,Medium:1,Low:2}[b.priority]??3)||Number(b.status==='Conflict')-Number(a.status==='Conflict'))
 export const counts=rows=>Object.fromEntries(['Confirmed','Unclear','Missing','Conflict'].map(s=>[s,rows.filter(r=>r.status===s).length]))
 export const quoteMatches=(row,applied)=>Boolean(row.quote&&(row.source===1?SOURCE:applied?REPLY:'').includes(row.quote))
 export function makeBrief(rows){

@@ -81,14 +81,18 @@ def export_pdf(brief: str) -> bytes:
                           spaceAfter=3, splitLongWords=True)
     heading = ParagraphStyle("BRHeading", parent=body, fontSize=12, leading=16,
                              textColor=colors.HexColor("#435B35"), spaceBefore=7,
-                             spaceAfter=4, keepWithNext=True)
+                             spaceAfter=6, keepWithNext=True)
+    title_style = ParagraphStyle("BRTitle", parent=body, fontSize=19, leading=24,
+                               textColor=colors.HexColor("#202522"), spaceAfter=7, keepWithNext=True)
+    bullet_style = ParagraphStyle("BRBullet", parent=body, leftIndent=9, firstLineIndent=-9, spaceAfter=4)
     story = []
-    for line in brief.splitlines():
+    for index,line in enumerate(brief.splitlines()):
         if not line.strip():
             story.append(Spacer(1, 3))
         else:
             is_heading = (line.isupper() or line.startswith("DELIVERABLES CHECKLIST")) and len(line) < 110 and not line.startswith(("-","["))
-            story.append(Paragraph(escape(line), heading if is_heading else body))
+            style=title_style if index==0 else heading if is_heading else bullet_style if line.startswith(("-", "[ ]")) else body
+            story.append(Paragraph(escape(line),style))
     def page(canvas, doc):
         w,h = A4
         from reportlab.lib.utils import ImageReader
@@ -103,7 +107,7 @@ def export_pdf(brief: str) -> bytes:
             canvas.drawString(48,h-34,"BriefReady AI")
         canvas.setFillColor(colors.HexColor("#202522"))
         canvas.setFont("Helvetica-Bold",10)
-        canvas.drawRightString(w-48,h-33,"PROJECT BRIEF")
+        canvas.drawRightString(w-48,h-33,"CLIENT REVIEW")
         canvas.setFillColor(colors.HexColor("#D5F84C"))
         canvas.rect(48,h-63,w-96,3,fill=1,stroke=0)
         canvas.setFillColor(colors.HexColor("#64748b"))

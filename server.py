@@ -14,7 +14,7 @@ from proof_checker import readiness
 from demos import SCENARIOS, example, demo_update
 from brief_builder import build_brief, build_questions, checklist_rows, export_pdf
 
-app = FastAPI(title="BriefReady AI", version="3.0", docs_url=None, redoc_url=None)
+app = FastAPI(title="BriefReady AI", version="3.2", docs_url=None, redoc_url=None)
 lock=RLock()
 live_slots=BoundedSemaphore(3)
 sessions={}
@@ -76,7 +76,7 @@ def run_live(messages,previous=None):
 
 @app.get("/api/config")
 def config():
-    return {"model":MODEL,"examples":SCENARIOS,"version":"3.1","live_configured":bool(os.getenv("GEMINI_API_KEY"))}
+    return {"model":MODEL,"examples":SCENARIOS,"version":"3.2","live_configured":bool(os.getenv("GEMINI_API_KEY"))}
 
 @app.get("/api/health")
 def health():

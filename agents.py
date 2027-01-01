@@ -37,6 +37,7 @@ against the actual messages from scratch. Correct unsupported interpretations,
 especially negations, optional features, contradictory dates, implied assumptions
 and overly broad quotes. Add omitted relevant decisions, prioritize questions,
 and ensure the final list is useful and not redundant. Do not invent requirements.
+Before generating a question, check all supplied messages for a direct answer, including later replies. Avoid repeating a resolved question under a different title. Split independent quality targets only when genuinely distinct. Do not combine conflicting dates into a confirmed point.
 Explicitly check page/scope boundaries, content ownership, responsibilities, acceptance
 criteria, budget and timeline when relevant. A vague adjective alone is never a
 confirmed measurable quality requirement. Add a Missing item where a pertinent

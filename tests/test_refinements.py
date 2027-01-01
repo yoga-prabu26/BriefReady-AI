@@ -27,3 +27,24 @@ def test_deduplicated_brief_and_excluded_budget_from_checklist():
     assert "BUDGET & COMMERCIAL TERMS" in brief
     assert all(r.title!="Budget" for r in checklist_rows(result))
     assert export_pdf(brief).startswith(b"%PDF")
+
+def test_explicit_palette_reply_suppresses_redundant_design_heuristic():
+    messages=[Message(id="M1",text="Build a modern website. Make it fast."),
+              Message(id="M2",text="Use a minimal cream-and-dark-green design. Pages should load within 3 seconds.")]
+    candidates=[Candidate(title="Design quality",description="Approved palette",category="Design",
+                  status="Confirmed",evidence="Use a minimal cream-and-dark-green design.",source_id="M2")]
+    revised=augment_review(AnalysisDraft(project_name="Website",requirements=candidates),messages)
+    assert not any(r.title=="Design direction" for r in revised.requirements)
+    assert not any(r.title=="Performance target" for r in revised.requirements)
+
+def test_vague_timing_and_simple_scope_prompt_without_confirming():
+    messages=[Message(id="M1",text="Build a simple website ASAP.")]
+    revised=augment_review(AnalysisDraft(project_name="Website"),messages)
+    assert any(r.title=="Delivery timing" and r.status=="Unclear" for r in revised.requirements)
+    assert any(r.title=="Simple scope" and r.status=="Unclear" for r in revised.requirements)
+
+def test_no_repeat_when_model_asks_about_timing():
+    messages=[Message(id="M1",text="Build a website quickly.")]
+    candidates=[Candidate(title="Deadline",description="Vague delivery timing",category="Timeline",status="Unclear",evidence="quickly",source_id="M1",question="When is the launch date?")]
+    revised=augment_review(AnalysisDraft(project_name="Website",requirements=candidates),messages)
+    assert not any(r.title=="Delivery timing" for r in revised.requirements)

@@ -39,3 +39,19 @@
 .finding-name,.sample-project>div,.crumb>strong{min-width:0;overflow-wrap:anywhere}
 .source-quote{overflow-wrap:anywhere;white-space:pre-wrap}
 .sidebar nav button:disabled{opacity:.55;cursor:not-allowed}
+/* Revision comparison — actual baseline and current metrics. */
+.revision-panel{margin:24px 0}
+.revision-inner{padding:20px 24px;display:grid;grid-template-columns:1.65fr 1fr;gap:32px;align-items:center}
+.revision-label{display:flex;justify-content:space-between;align-items:center;font-size:12px;color:#536157;margin:0 0 7px}
+.revision-track{height:9px;border-radius:20px;background:#e4e9df;overflow:hidden;margin-bottom:15px}
+.revision-track span{display:block;height:100%;background:#b5d930;border-radius:20px;transition:width .4s ease}
+.revision-track.initial span{background:#9aaea0}
+.revision-summary{border-left:1px solid var(--line);padding-left:22px}
+.revision-summary h3{font-size:38px;margin:6px 0;color:#263328;letter-spacing:-.05em}
+.revision-summary p{font-size:12px;color:#536157;margin:6px 0}
+.ready-empty{display:flex;gap:16px;align-items:center;padding:22px;color:#375c3d;flex-wrap:wrap}
+.ready-empty>div{flex:1;min-width:180px}
+.ready-empty p{color:#536157;font-size:13px;margin:.4rem 0}
+.processing p,.processing small{display:block;font-size:12px;margin:4px 0;color:#526157}
+@media(max-width:590px){.revision-inner{grid-template-columns:1fr;gap:12px;padding:16px}.revision-summary{border-left:0;border-top:1px solid var(--line);padding:14px 0 0}.ready-empty{padding:16px}}
+@media(prefers-reduced-motion:reduce){.revision-track span{transition:none}}

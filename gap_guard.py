@@ -13,8 +13,18 @@ FIELDS = [
 VAGUE = [
     ("Performance target", r"\b(fast|quick loading|high performance)\b", r"\b(?:\d+(?:\.\d+)?\s*(?:seconds?|ms|milliseconds?)|lighthouse|web vitals)\b", "What measurable page speed or performance target should we meet?"),
     ("Usability criteria", r"\b(user[- ]friendly|easy to use|intuitive)\b", r"\b(usability test|task completion|accessibility standard|wcag)\b", "Which tasks or usability checks define an easy-to-use site?"),
-    ("Design direction", r"\b(modern|sleek|beautiful)\b", r"\b(reference design|design reference|color palette|colour palette|blue-and-white|minimal cream-and-brown|brand guidelines)\b", "Which visual style or reference designs should we follow?"),
+    ("Design direction", r"\b(modern|sleek|beautiful)\b", r"\b(reference design|design reference|color palette|colour palette|brand guidelines)\b|\b(?:use|prefer|approved|choose|adopt|follow)\b[^.\n]{0,100}\b(?:cream|white|black|blue|green|brown|red|yellow|orange|purple|pink|gray|grey|beige|navy|teal|gold|silver)\b[^.\n]{0,60}\b(?:design|palette|style|theme)\b", "Which visual style or reference designs should we follow?"),
+    ("Delivery timing", r"\b(asap|quickly|as soon as possible)\b", r"\b(?:within\s+\d+\s+(?:days?|weeks?)|(?:by|on)\s+(?:\d{1,2}\s+(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)\w*|(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)\w*\s+\d{1,2}))\b", "Which specific date or delivery window is approved?"),
+    ("Simple scope", r"\bsimple\b", r"\b(?:scope includes|in scope|only the following|only these|not included)\b", "What features and scope limits define a simple website?"),
 ]
+
+TOPICS = {
+    "Performance target": r"\b(performance|speed|load(?:ing)? time)\b",
+    "Usability criteria": r"\b(usability|user.friendl|ease of use)\b",
+    "Design direction": r"\b(design|style|visual|palette)\b",
+    "Delivery timing": r"\b(deadline|timeline|delivery|launch|schedule|timing)\b",
+    "Simple scope": r"\b(simplicity|simple|scope limits)\b",
+}
 
 def augment_review(draft: AnalysisDraft, messages: list[Message], previous: AnalysisResult | None = None) -> AnalysisDraft:
     if not messages:
@@ -42,10 +52,10 @@ def augment_review(draft: AnalysisDraft, messages: list[Message], previous: Anal
             continue
         msg,hit=found
         # Avoid duplicates when the AI itself already asked about the same vague phrase.
-        if any(r.status=="Unclear" and re.search(vague,r.evidence,re.I) for r in result.requirements):
+        if any(r.status!="Confirmed" and (re.search(vague,r.evidence,re.I) or re.search(TOPICS[title],r.title+" "+r.question,re.I)) for r in result.requirements):
             continue
         existing=next((r for r in result.requirements if r.status=="Confirmed" and
-            re.search(vague,r.evidence,re.I) and re.search(r"\b(performance|speed|usability|design|style)\b",r.title,re.I)),None)
+            re.search(vague,r.evidence,re.I) and title != "Simple scope" and re.search(TOPICS[title],r.title,re.I)),None)
         if existing:
             existing.status="Unclear"
             existing.question=question
