@@ -78,3 +78,34 @@ def test_server_demo_without_key(client,monkeypatch):
 def test_static_frontend(client):
     for path in ["/","/brand.svg","/brand-lockup.png"]:
         assert client.get(path).status_code==200
+
+def test_hosted_live_requires_code_and_preserves_demo(client, monkeypatch):
+    monkeypatch.setenv("BRIEFREADY_HOSTED", "1")
+    monkeypatch.delenv("BRIEFREADY_ACCESS_CODE", raising=False)
+    assert client.get("/api/config").json()["live_configured"] is False
+    assert client.post("/api/analyze", json={"source":"display 8 products"}).status_code == 503
+    assert client.post("/api/demo").status_code == 200
+    code = "test-only-access-code-123456789"
+    monkeypatch.setenv("BRIEFREADY_ACCESS_CODE", code)
+    server.live_requests.clear()
+    try:
+        config = client.get("/api/config").json()
+        assert config["live_configured"] and config["access_required"]
+        assert code not in str(config)
+        body = {"source":"display 8 products"}
+        assert client.post("/api/analyze", json=body).status_code == 403
+        assert client.post("/api/analyze", json=body, headers={"X-BriefReady-Access":"wrong"}).status_code == 403
+        assert not server.live_requests
+        headers = {"X-BriefReady-Access":code}
+        result = client.post("/api/analyze", json=body, headers=headers)
+        assert result.status_code == 200
+        reply = {"session":result.json()["session"],"reply":"Deliver by 20 January."}
+        assert client.post("/api/reply", json=reply).status_code == 403
+        assert client.post("/api/reply", json=reply, headers=headers).status_code == 200
+        assert len(server.live_requests) == 2
+        monkeypatch.setattr(server, "LIVE_PER_HOUR", 2)
+        assert client.post("/api/analyze", json=body, headers=headers).status_code == 429
+        assert client.post("/api/demo").status_code == 200
+        assert client.post("/api/pdf", json={"brief":"Demo"}).status_code == 200
+    finally:
+        server.live_requests.clear()

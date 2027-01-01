@@ -1,5 +1,6 @@
-export async function api(path,body){
+export async function api(path,body,accessCode=""){
  const options=body===undefined?{cache:'no-store'}:{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body),cache:'no-store'}
+ if(accessCode&&(path==='analyze'||path==='reply')) options.headers['X-BriefReady-Access']=accessCode
  let response
  try {response=await fetch('/api/'+path,options)} catch {throw new Error('Backend is not reachable. Start BriefReady with the Python server.')}
  if(!response.headers.get('content-type')?.includes('application/json') && !(path==='pdf'&&response.ok)) throw new Error('Backend is not connected. Start BriefReady with the Python server.')

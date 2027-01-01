@@ -1,0 +1,11 @@
+# BriefReady V3.2.1 — protected hosted live demo
+
+The Docker image contains the DejaVu font fix. It also enables BRIEFREADY_HOSTED=1, which requires both a server-side GEMINI_API_KEY and a random BRIEFREADY_ACCESS_CODE of at least 20 characters before live analysis becomes available. Do not enter real keys or access codes in GitHub, chat, screenshots, .env.example or source code.
+
+After extracting this overlay onto the existing V3.2 folder, run RUN_TESTS.bat. The existing local workflow is unchanged if BRIEFREADY_HOSTED and BRIEFREADY_ACCESS_CODE are unset. Build assets are included. If you have Node dependencies installed, run npm test from frontend as well.
+
+On Render, after deploying the update, confirm the public guided demo works and the status remains Offline mode until secrets are configured. Set GEMINI_API_KEY and BRIEFREADY_ACCESS_CODE in the service's Environment settings using the secret values privately. Generate a long random ASCII code with Python's secrets.token_hex(24); share only the access code privately with authorized judges. Do not share the Gemini key. On the public site, the password input labeled Judge access code appears once both server secrets are configured. It is kept in browser memory for the current tab; reloading loses it. Wrong or missing code must not call Gemini. The demo and PDF export remain public. No separate account or login system is added.
+
+Hosted new analyses and live replies share a rolling process-local limit: 6 calls per minute and 30 calls per hour. Failed upstream analysis attempts count toward this allowance; a single analysis may make multiple provider requests. The window resets on process restarts or redeployments, so this is a demonstration guard, not a durable quota or billing guarantee. Existing concurrency cap also applies. Keep provider quota controls in place, monitor usage, rotate the shared access code after judging, and disable live mode by removing the key if needed. Do not use this as production-grade multi-user access control. A stronger deployment would use persistent auth, rate limiting and quota tracking.
+
+After enabling, test one wrong code, one correct live request, and one live reply. Also verify the public guided demo works without a code in another browser tab. No real client confidential data should be used.

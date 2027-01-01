@@ -1,10 +1,11 @@
 """Single-origin React + FastAPI service. Session data is memory-only."""
 from pathlib import Path
 import os
-from secrets import token_urlsafe
+from secrets import token_urlsafe, compare_digest
+from collections import deque
 from threading import RLock, BoundedSemaphore
 from time import monotonic
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, HTTPException, Header
 from fastapi.responses import FileResponse, Response
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
@@ -14,12 +15,39 @@ from proof_checker import readiness
 from demos import SCENARIOS, example, demo_update
 from brief_builder import build_brief, build_questions, checklist_rows, export_pdf
 
-app = FastAPI(title="BriefReady AI", version="3.2", docs_url=None, redoc_url=None)
+app = FastAPI(title="BriefReady AI", version="3.2.1", docs_url=None, redoc_url=None)
 lock=RLock()
 live_slots=BoundedSemaphore(3)
 sessions={}
 TTL=3600
 LIMIT=120
+# All hosted live calls share a rolling, process-local allowance.
+live_requests = deque()
+LIVE_PER_MINUTE = 6
+LIVE_PER_HOUR = 30
+
+def access_required():
+    return os.getenv("BRIEFREADY_HOSTED") == "1" or os.getenv("RENDER") == "true" or bool(os.getenv("BRIEFREADY_ACCESS_CODE"))
+
+def live_configured():
+    return bool(os.getenv("GEMINI_API_KEY")) and (not access_required() or len(os.getenv("BRIEFREADY_ACCESS_CODE", "")) >= 20)
+
+def authorize_live(code):
+    if not live_configured():
+        raise HTTPException(503, "Live analysis is not configured. Use the guided demo.")
+    if access_required() and not compare_digest((code or "").encode(), os.environ["BRIEFREADY_ACCESS_CODE"].encode()):
+        raise HTTPException(403, "A valid live access code is required.")
+
+def reserve_live_call():
+    if not access_required():
+        return
+    now = monotonic()
+    with lock:
+        while live_requests and now - live_requests[0] >= 3600:
+            live_requests.popleft()
+        if len(live_requests) >= LIVE_PER_HOUR or sum(now - t < 60 for t in live_requests) >= LIVE_PER_MINUTE:
+            raise HTTPException(429, "Live demo usage limit reached. Try later or use the guided demo.")
+        live_requests.append(now)
 
 class AnalyzeBody(BaseModel):
     source: str = Field(min_length=1,max_length=15000)
@@ -63,7 +91,10 @@ def run_live(messages,previous=None):
     if not live_slots.acquire(blocking=False):
         raise HTTPException(429,"Analysis queue is busy. Try again shortly.")
     try:
+        reserve_live_call()
         return analyze_messages(messages,previous)
+    except HTTPException:
+        raise
     except Exception as e:
         code=getattr(e,"code",None)
         if code in (429,"429"):
@@ -76,16 +107,15 @@ def run_live(messages,previous=None):
 
 @app.get("/api/config")
 def config():
-    return {"model":MODEL,"examples":SCENARIOS,"version":"3.2","live_configured":bool(os.getenv("GEMINI_API_KEY"))}
+    return {"model":MODEL,"examples":SCENARIOS,"version":"3.2.1","live_configured":live_configured(),"access_required":access_required()}
 
 @app.get("/api/health")
 def health():
     return {"status":"ok"}
 
 @app.post("/api/analyze")
-def analyze(body:AnalyzeBody):
-    if not os.getenv("GEMINI_API_KEY"):
-        raise HTTPException(503,"Live mode is not configured. Set GEMINI_API_KEY in the server .env privately.")
+def analyze(body:AnalyzeBody, x_briefready_access: str | None = Header(default=None)):
+    authorize_live(x_briefready_access)
     if not body.source.strip():
         raise HTTPException(400,"Enter a client request.")
     messages=[Message(id="M1",text=body.source)]
@@ -97,11 +127,12 @@ def demo():
     return create(messages,result,True)
 
 @app.post("/api/reply")
-def reply(body:ReplyBody):
+def reply(body:ReplyBody, x_briefready_access: str | None = Header(default=None)):
     with lock:
         prune()
         state=sessions.get(body.session)
         if state is None: raise HTTPException(404,"Workspace expired. Start a new analysis.")
+        if not state["demo"]: authorize_live(x_briefready_access)
         if state["busy"]: raise HTTPException(409,"Another update is running.")
         if state["demo"] and len(state["messages"])!=1:
             raise HTTPException(400,"The guided demo reply has already been applied.")
